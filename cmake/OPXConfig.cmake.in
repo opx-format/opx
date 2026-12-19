@@ -1,0 +1,90 @@
+@PACKAGE_INIT@
+
+include(CMakeFindDependencyMacro)
+
+if(@OPX_ENABLE_E57@)
+    find_package(e57format CONFIG QUIET)
+    if(NOT e57format_FOUND)
+        find_package(E57Format CONFIG QUIET)
+    endif()
+
+    set(_OPX_E57_TARGET "")
+    foreach(_opx_e57_candidate IN ITEMS
+        E57Format
+        E57Format::E57Format
+        e57format::E57Format
+        e57format::e57format)
+        if(TARGET ${_opx_e57_candidate})
+            set(_OPX_E57_TARGET ${_opx_e57_candidate})
+            break()
+        endif()
+    endforeach()
+
+    if(NOT _OPX_E57_TARGET)
+        set(OPX_FOUND FALSE)
+        set(OPX_NOT_FOUND_MESSAGE
+            "OPX was built with E57 support, but libE57Format development "
+            "files were not found for the consuming project")
+        return()
+    endif()
+endif()
+
+if(@OPX_ENABLE_LAZ@)
+    find_package(LASzip CONFIG QUIET)
+    if(NOT LASzip_FOUND)
+        find_package(laszip CONFIG QUIET)
+    endif()
+
+    set(_OPX_LASZIP_TARGET "")
+    foreach(_opx_laszip_candidate IN ITEMS
+        LASzip::LASzip
+        LASzip::laszip
+        LASzip::laszip3
+        laszip::laszip
+        laszip::laszip3
+        laszip)
+        if(TARGET ${_opx_laszip_candidate})
+            set(_OPX_LASZIP_TARGET ${_opx_laszip_candidate})
+            break()
+        endif()
+    endforeach()
+
+    if(_OPX_LASZIP_TARGET AND NOT TARGET OPX::laszip)
+        add_library(OPX::laszip INTERFACE IMPORTED)
+        set_target_properties(OPX::laszip PROPERTIES
+            INTERFACE_LINK_LIBRARIES "${_OPX_LASZIP_TARGET}")
+    endif()
+
+    if(NOT TARGET OPX::laszip)
+        find_path(_OPX_LASZIP_INCLUDE_DIR
+            NAMES laszip/laszip_api.h laszip_api.h
+            HINTS "@OPX_LASZIP_INCLUDE_DIR@")
+        find_library(_OPX_LASZIP_LIBRARY
+            NAMES laszip3 liblaszip3 laszip LASzip liblaszip
+                laszip_api3 liblaszip_api3
+            HINTS "@OPX_LASZIP_LIBRARY_DIR@")
+        if(_OPX_LASZIP_INCLUDE_DIR AND _OPX_LASZIP_LIBRARY)
+            set(_OPX_LASZIP_INCLUDE_DIRS "${_OPX_LASZIP_INCLUDE_DIR}")
+            if(EXISTS "${_OPX_LASZIP_INCLUDE_DIR}/laszip/laszip_common.h")
+                list(APPEND _OPX_LASZIP_INCLUDE_DIRS
+                    "${_OPX_LASZIP_INCLUDE_DIR}/laszip")
+            endif()
+            add_library(OPX::laszip UNKNOWN IMPORTED)
+            set_target_properties(OPX::laszip PROPERTIES
+                IMPORTED_LOCATION "${_OPX_LASZIP_LIBRARY}"
+                INTERFACE_INCLUDE_DIRECTORIES "${_OPX_LASZIP_INCLUDE_DIRS}")
+        endif()
+    endif()
+
+    if(NOT TARGET OPX::laszip)
+        set(OPX_FOUND FALSE)
+        set(OPX_NOT_FOUND_MESSAGE
+            "OPX was built with LAZ support, but LASzip development files "
+            "were not found for the consuming project")
+        return()
+    endif()
+endif()
+
+include("${CMAKE_CURRENT_LIST_DIR}/OPXTargets.cmake")
+
+check_required_components(OPX)

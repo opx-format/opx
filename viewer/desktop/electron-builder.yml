@@ -1,0 +1,23 @@
+appId: org.opxformat.viewer
+productName: OPX Viewer
+directories:
+  output: release
+files:
+  - dist/**/*
+  - desktop/main.cjs
+  - desktop/preload.cjs
+  - package.json
+asar: true
+win:
+  signAndEditExecutable: false
+  executableName: opx-viewer
+  fileAssociations:
+    - ext: opx
+      name: OPX Dataset
+      description: Open Project Exchange dataset
+      role: Viewer
+  target:
+    - target: portable
+      arch:
+        - x64
+artifactName: "OPX-Viewer-${version}-${os}-${arch}.${ext}"

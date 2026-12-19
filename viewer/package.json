@@ -1,0 +1,36 @@
+{
+  "name": "@opx/viewer-beta",
+  "version": "0.8.0-dev",
+  "private": true,
+  "description": "OPX viewer for point tiles, project caches, surface meshes and linked BIM properties.",
+  "author": "OPX Project",
+  "type": "module",
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -p tsconfig.json && vite build",
+    "desktop:dev": "npm run build && electron desktop/main.cjs",
+    "desktop:dir": "npm run build && node scripts/stage-desktop.mjs",
+    "desktop:pack": "npm run desktop:dir && electron-builder --prepackaged release/win-unpacked --win portable --config desktop/electron-builder.yml",
+    "desktop:smoke": "release\\win-unpacked\\opx-viewer.exe --desktop-smoke",
+    "desktop:smoke:opx": "release\\win-unpacked\\opx-viewer.exe --desktop-smoke --open ..\\build\\viewer-test-data\\synthetic.opx",
+    "preview": "vite preview",
+    "smoke:opx": "node -e \"require('fs').mkdirSync('.tmp',{recursive:true})\" && esbuild scripts/parse-opx-smoke.ts --bundle --platform=node --format=esm --outfile=.tmp/parse-opx-smoke.mjs && node .tmp/parse-opx-smoke.mjs",
+    "smoke:opx-range": "node -e \"require('fs').mkdirSync('.tmp',{recursive:true})\" && esbuild scripts/range-opx-smoke.ts --bundle --platform=node --format=esm --outfile=.tmp/range-opx-smoke.mjs && node .tmp/range-opx-smoke.mjs",
+    "test": "playwright test",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.60.0",
+    "@webgpu/types": "^0.1.51",
+    "electron": "^39.8.10",
+    "electron-builder": "^26.15.3",
+    "typescript": "^5.6.3",
+    "vite": "^6.0.0",
+    "@types/three": "0.180.0"
+  },
+  "dependencies": {
+    "@zip.js/zip.js": "2.8.11",
+    "three": "0.180.0"
+  }
+}

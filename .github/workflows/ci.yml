@@ -1,0 +1,81 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+    branches: [master, main]
+
+permissions:
+  contents: read
+
+jobs:
+  build-test:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Configure
+        run: >
+          cmake -S . -B build
+          -DCMAKE_BUILD_TYPE=Release
+          -DOPX_ENABLE_ZSTD=OFF
+          -DOPX_ENABLE_PDAL=OFF
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Test
+        run: ctest --test-dir build -C Release --output-on-failure
+
+  viewer:
+    name: Viewer (Ubuntu)
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: viewer/package-lock.json
+
+      - name: Build OPX fixture generator
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DOPX_ENABLE_ZSTD=OFF -DOPX_ENABLE_PDAL=OFF
+          cmake --build build --target opx-build-synthetic --parallel
+
+      - name: Generate viewer fixture
+        run: |
+          mkdir -p build/viewer-test-data
+          ./build/opx-build-synthetic --output build/viewer-test-data/synthetic.opx --points 1000 --tiles-per-axis 2 --with-rgb --with-intensity --with-classification --with-lod
+
+      - name: Install viewer dependencies
+        run: npm ci --prefix viewer
+
+      - name: Install Playwright browser
+        working-directory: viewer
+        run: npx playwright install --with-deps chromium
+
+      - name: Typecheck viewer
+        run: npm --prefix viewer run typecheck
+
+      - name: Build viewer
+        run: npm --prefix viewer run build
+
+      - name: Run viewer parser smoke
+        run: npm --prefix viewer run smoke:opx
+
+      - name: Test viewer
+        run: npm --prefix viewer run test
